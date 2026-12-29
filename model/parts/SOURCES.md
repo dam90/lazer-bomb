@@ -16,6 +16,9 @@ Real CAD files made by others, used unmodified.
 | `perfboard.step` | Perma-Proto Small Mint Tin board | Adafruit, product 1214 | same |
 | `arm_button.step` | 16 mm momentary button | Adafruit, product 1445 | same |
 | `power_switch.step` | Mini toggle switch | Adafruit, product 3221 | same |
+| `rgb_stick.step` | 8-light NeoPixel stick | Adafruit, product 1426 | same |
+| `amplifier.step` | MAX98357A amplifier | Adafruit, product 3006 | same |
+| `speaker.step` | Mini oval speaker | Adafruit, product 3923 | same |
 
 All Adafruit files are MIT licensed. `grenade_case.py` trims the MOSFET leads and
 removes a spare nut from the switch in the assembly; the files here are untouched.

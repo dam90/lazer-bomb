@@ -4,13 +4,22 @@
 //   PIN_IR, PIN_ARM_BUTTON             always needed
 //   PIN_STATUS_LED                     plain LED, optional
 //   PIN_RGB, RGB_COUNT                 WS2812B lights, optional
+//   PIN_I2S_BCLK, _LRC, _DIN           MAX98357A amplifier and speaker, optional
 //   PIN_DELAY_POT                      delay knob, optional
 //   CONSOLE_USB_JTAG                   serial over the chip's own USB port
 #include <stdio.h>
 
+#include <atomic>
+
 #include "driver/gpio.h"
+#ifdef PIN_I2S_BCLK
+#include "driver/i2s_std.h"
+#endif
 #include "driver/rmt_encoder.h"
 #include "driver/rmt_tx.h"
+#ifdef PIN_RGB
+#include "driver/spi_master.h"
+#endif
 #ifdef CONSOLE_USB_JTAG
 #include "driver/usb_serial_jtag.h"
 #else
@@ -21,6 +30,7 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #endif
+#include "effects.h"
 #include "esp_err.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -53,56 +63,93 @@ const char *team_name(lasertag::Team t) {
   return "?";
 }
 
-struct Color { uint8_t r, g, b; };
-constexpr Color OFF = {0, 0, 0}, GREEN = {0, 12, 0}, AMBER = {90, 35, 0}, WHITE = {120, 120, 120},
-                BLUE = {0, 0, 20};
+// What the light and sound tasks need to know. The main loop writes, they read.
+std::atomic<grenade::State> fx_state{grenade::State::SAFE};
+std::atomic<uint32_t> fx_since{0}, fx_delay{0}, fx_changes{0};
+
+void announce_state() {
+  static grenade::State last = grenade::State::SAFE;
+  if (fsm.state() == last) return;
+  last = fsm.state();
+  fx_delay = fsm.delay_ms();
+  fx_since = now_ms();
+  fx_state = last;
+  fx_changes++;
+}
 
 #ifdef PIN_RGB
-rmt_channel_handle_t rgb_channel;
-rmt_encoder_handle_t rgb_encoder;
+// The lights use SPI because it feeds them by DMA: no interrupt has to arrive on time.
+void light_task(void *) {
+  static WORD_ALIGNED_ATTR DMA_ATTR uint8_t data[RGB_COUNT * 9 + 90];  // zeros at the end latch the colours
+  spi_bus_config_t bus = {};
+  bus.mosi_io_num = PIN_RGB;
+  bus.miso_io_num = bus.sclk_io_num = bus.quadwp_io_num = bus.quadhd_io_num = -1;
+  bus.max_transfer_sz = sizeof(data);
+  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
+  spi_device_interface_config_t dev = {};
+  dev.clock_speed_hz = 2500000;
+  dev.spics_io_num = -1;
+  dev.queue_size = 1;
+  spi_device_handle_t spi;
+  ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &dev, &spi));
 
-void rgb_init() {
-  rmt_tx_channel_config_t cfg = {};
-  cfg.gpio_num = static_cast<gpio_num_t>(PIN_RGB);
-  cfg.clk_src = RMT_CLK_SRC_DEFAULT;
-  cfg.resolution_hz = 10000000;  // 1 tick = 0.1 us
-  cfg.mem_block_symbols = SOC_RMT_MEM_WORDS_PER_CHANNEL;
-  cfg.trans_queue_depth = 1;
-  ESP_ERROR_CHECK(rmt_new_tx_channel(&cfg, &rgb_channel));
-
-  rmt_bytes_encoder_config_t enc = {};
-  enc.bit0.level0 = 1;
-  enc.bit0.duration0 = 3;
-  enc.bit0.duration1 = 9;
-  enc.bit1.level0 = 1;
-  enc.bit1.duration0 = 9;
-  enc.bit1.duration1 = 3;
-  enc.flags.msb_first = 1;
-  ESP_ERROR_CHECK(rmt_new_bytes_encoder(&enc, &rgb_encoder));
-  ESP_ERROR_CHECK(rmt_enable(rgb_channel));
+  effects::Rgb px[RGB_COUNT];
+  while (true) {
+    effects::render(fx_state, now_ms() - fx_since, fx_delay, px, RGB_COUNT);
+    effects::ws2812_spi(px, RGB_COUNT, data);
+    spi_transaction_t tx = {};
+    tx.length = sizeof(data) * 8;
+    tx.tx_buffer = data;
+    ESP_ERROR_CHECK(spi_device_transmit(spi, &tx));
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
 }
 #endif
 
-// Shows one colour on whatever lights the board has. Skips repeats, which also
-// leaves the WS2812B lights the idle time they need between updates.
-void show(Color c) {
-  static Color last = {1, 2, 3};
-  if (c.r == last.r && c.g == last.g && c.b == last.b) return;
-  last = c;
-#ifdef PIN_STATUS_LED
-  // The plain LED shows warnings only, so it stays off while safe.
-  gpio_set_level(static_cast<gpio_num_t>(PIN_STATUS_LED), c.r > 0);
-#endif
-#ifdef PIN_RGB
-  uint8_t grb[RGB_COUNT * 3];
-  for (int i = 0; i < RGB_COUNT; i++) {
-    grb[i * 3] = c.g;
-    grb[i * 3 + 1] = c.r;
-    grb[i * 3 + 2] = c.b;
+#ifdef PIN_I2S_BCLK
+void sound_task(void *) {
+  constexpr int BLOCK = 160;  // 10 ms
+  i2s_chan_handle_t out;
+  i2s_chan_config_t chan = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+  chan.dma_desc_num = 4;
+  chan.dma_frame_num = BLOCK;
+  chan.auto_clear = true;
+  ESP_ERROR_CHECK(i2s_new_channel(&chan, &out, nullptr));
+  i2s_std_config_t cfg = {};
+  cfg.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(effects::SAMPLE_RATE);
+  cfg.slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
+  cfg.gpio_cfg.mclk = I2S_GPIO_UNUSED;
+  cfg.gpio_cfg.bclk = static_cast<gpio_num_t>(PIN_I2S_BCLK);
+  cfg.gpio_cfg.ws = static_cast<gpio_num_t>(PIN_I2S_LRC);
+  cfg.gpio_cfg.dout = static_cast<gpio_num_t>(PIN_I2S_DIN);
+  cfg.gpio_cfg.din = I2S_GPIO_UNUSED;
+  ESP_ERROR_CHECK(i2s_channel_init_std_mode(out, &cfg));
+  ESP_ERROR_CHECK(i2s_channel_enable(out));
+
+  static effects::Synth synth;
+  uint32_t seen = fx_changes;
+  synth.enter(grenade::State::SAFE, 0);
+  while (true) {
+    if (fx_changes != seen) {
+      seen = fx_changes;
+      synth.enter(fx_state, fx_delay);
+    }
+    int16_t pcm[BLOCK * 2];
+    for (int i = 0; i < BLOCK; i++) {
+      pcm[i * 2] = pcm[i * 2 + 1] = static_cast<int16_t>(synth.next() * VOLUME_PERCENT * 327);
+    }
+    size_t n;
+    ESP_ERROR_CHECK(i2s_channel_write(out, pcm, sizeof(pcm), &n, portMAX_DELAY));  // waits for room
   }
-  rmt_transmit_config_t tx = {};
-  ESP_ERROR_CHECK(rmt_transmit(rgb_channel, rgb_encoder, grb, sizeof(grb), &tx));
-  ESP_ERROR_CHECK(rmt_tx_wait_all_done(rgb_channel, 50));
+}
+#endif
+
+// The plain LED shows warnings only, so it stays off while safe.
+void warning_led(bool on) {
+#ifdef PIN_STATUS_LED
+  gpio_set_level(static_cast<gpio_num_t>(PIN_STATUS_LED), on);
+#else
+  (void)on;
 #endif
 }
 
@@ -189,7 +236,7 @@ const char *target_name() { return fsm.hits_all() ? "ALL" : team_name(fsm.team()
 void spray_frame(int n) {
   static const lasertag::Team teams[] = {lasertag::RED, lasertag::BLUE, lasertag::GREEN,
                                          lasertag::WHITE};
-  show(n % 2 == 0 ? WHITE : OFF);
+  warning_led(n % 2 == 0);
   ir_send(fsm.hits_all() ? teams[n % 4] : fsm.team(), lasertag::PLASMA);
 }
 
@@ -261,19 +308,10 @@ void poll_button() {
   was_down = down;
 }
 
-void update_light() {
-  uint32_t t = now_ms();
-  switch (fsm.state()) {
-    case grenade::State::SAFE: show(GREEN); break;
-    case grenade::State::COOLDOWN: show(BLUE); break;
-    case grenade::State::ARMED: {
-      uint32_t left = fsm.remaining_ms(t);
-      uint32_t period = left > 2000 ? 500 : left > 1000 ? 250 : 100;
-      show(t % period < period / 2 ? AMBER : OFF);
-      break;
-    }
-    case grenade::State::SPRAYING: break;  // spray_frame() flashes
-  }
+void update_warning_led() {
+  uint32_t t = now_ms(), left = fsm.remaining_ms(t);
+  uint32_t period = left > 2000 ? 500 : left > 1000 ? 250 : 100;
+  warning_led(fsm.state() == grenade::State::ARMED && t % period < period / 2);
 }
 
 }  // namespace
@@ -294,9 +332,6 @@ extern "C" void app_main(void) {
   out.mode = GPIO_MODE_OUTPUT;
   ESP_ERROR_CHECK(gpio_config(&out));
 #endif
-#ifdef PIN_RGB
-  rgb_init();
-#endif
 #ifdef PIN_DELAY_POT
   pot_init();
 #endif
@@ -310,12 +345,20 @@ extern "C" void app_main(void) {
   printf("\nlaser tag grenade ready\n");
   print_status();
 
+#ifdef PIN_RGB
+  xTaskCreate(light_task, "light", 4096, nullptr, 2, nullptr);
+#endif
+#ifdef PIN_I2S_BCLK
+  xTaskCreate(sound_task, "sound", 4096, nullptr, 5, nullptr);
+#endif
+
   bool was_spraying = false;
   int frames = 0;
   while (true) {
     for (int c; (c = read_key()) >= 0;) handle_key(static_cast<char>(c));
     poll_button();
     fsm.tick(now_ms());
+    announce_state();
 
     bool spraying = fsm.state() == grenade::State::SPRAYING;
     if (spraying && !was_spraying) {
@@ -329,7 +372,7 @@ extern "C" void app_main(void) {
       spray_frame(frames++);
       vTaskDelay(pdMS_TO_TICKS(FRAME_GAP_MS));
     } else {
-      update_light();
+      update_warning_led();
       vTaskDelay(pdMS_TO_TICKS(10));
     }
   }

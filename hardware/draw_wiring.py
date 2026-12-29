@@ -2,7 +2,7 @@
 """Draws wiring.svg. Standard library only: python3 draw_wiring.py"""
 import os
 
-W, H = 1500, 1080
+W, H = 1500, 1300
 RED, BLACK, ORANGE, GREEN, BLUE, PURPLE, YELLOW, TEAL = (
     '#d62728', '#222', '#e67e00', '#2a9d3a', '#1f6fd6', '#8e44ad', '#b8860b', '#0f8b8d')
 out = []
@@ -65,7 +65,7 @@ wire(RED, (190, RAIL), (250, RAIL))
 text(200, RAIL - 9, '+', 18, color=RED, weight='bold')
 box(250, 105, 110, 50, 'S1 power', fill='#fff3e0')
 wire(RED, (360, RAIL), (1440, RAIL))
-text(900, RAIL - 12, 'VBAT (switched battery +, 3.0-4.2 V)', 15, color=RED, weight='bold')
+text(690, RAIL - 12, 'VBAT (switched battery +, 3.0-4.2 V)', 15, color=RED, weight='bold')
 wire(BLACK, (190, 178), (215, 178), (215, 200)); text(200, 170, '−', 18); gnd(215, 200)
 
 # Bulk capacitor
@@ -82,8 +82,8 @@ text(X + XW / 2, Y + 190, 'XIAO', 20, weight='bold'); text(X + XW / 2, Y + 213, 
 text(X + XW / 2, Y + 236, 'top view', 13, color='#555')
 L = {n: Y + 55 + i * 46 for i, n in enumerate(['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6'])}
 R = {n: Y + 55 + i * 46 for i, n in enumerate(['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7'])}
-for n, y in L.items(): pin(X, y, n, 'in-right', '#999' if n in ('D0', 'D1') else '#222')
-for n, y in R.items(): pin(X + XW, y, n, 'in-left', '#999' if n in ('5V', 'D9', 'D8') else '#222')
+for n, y in L.items(): pin(X, y, n, 'in-right', '#999' if n == 'D0' else '#222')
+for n, y in R.items(): pin(X + XW, y, n, 'in-left', '#999' if n == '5V' else '#222')
 pin(X + 90, Y + XH, '', 'in-right'); pin(X + 160, Y + XH, '', 'in-right')
 text(X + 90, Y + XH - 12, 'BAT+', 13); text(X + 160, Y + XH - 12, 'BAT−', 13)
 text(X + XW / 2, Y + XH - 32, 'pads underneath', 12, color='#555')
@@ -129,23 +129,48 @@ text(350, 1002, 'VBAT', 13, color=RED, weight='bold')
 
 # IR LEDs
 xs = [960, 1040, 1120, 1240, 1320, 1400]
-names = ['IR1', 'IR2', 'IR3', 'IR8', 'IR9', 'IR10']
+names = ['IR1', 'IR2', 'IR3', 'IR20', 'IR21', 'IR22']
 for i, (x, n) in enumerate(zip(xs, names)):
     dot(x, RAIL, RED); wire(RED, (x, RAIL), (x, 180)); res(x, 202, '22', True)
     wire(PURPLE, (x, 224), (x, 285)); led(x, 296); wire(PURPLE, (x, 307), (x, 360)); dot(x, 360, PURPLE)
     text(x + 18, 300, n, 14, 'start', weight='bold')
 text(1192, 205, '. . .', 22, weight='bold'); text(1192, 300, '. . .', 22, weight='bold')
 wire(PURPLE, (960, 360), (1400, 360))
-text(1180, 392, '10 IR LEDs, 940 nm, each with its own 22 Ω resistor (R1-R10)', 14)
+text(1180, 392, '22 IR LEDs on the orb, 10 on the other bodies, each with a 22 Ω resistor on its leg', 14)
 text(1180, 411, 'Long leg (+) to the resistor, flat side (−) to the MOSFET', 13, color='#555')
+
+box(903, RAIL - 13, 24, 26, fill='#fff'); text(915, RAIL + 5, '+', 16, weight='bold'); text(915, RAIL - 20, 'LED plug, +', 13)
 
 # MOSFET driver
 box(1130, 470, 130, 110, 'Q1', 'IRLB8721', fill='#fdeedd')
-dot(1195, 360, PURPLE); wire(PURPLE, (1195, 360), (1195, 380)); wire(PURPLE, (1195, 420), (1195, 470)); text(1205, 488, 'drain', 12, 'start')
+dot(1195, 360, PURPLE); wire(PURPLE, (1195, 360), (1195, 380)); wire(PURPLE, (1195, 420), (1195, 470)); box(1183, 428, 24, 26, fill='#fff'); text(1195, 446, '−', 16, weight='bold'); text(1215, 446, 'LED plug, −', 13, 'start'); text(1205, 488, 'drain', 12, 'start')
 wire(BLACK, (1195, 580), (1195, 600)); gnd(1195, 600); text(1205, 574, 'source', 12, 'start')
 wire(BLUE, (X + XW + 5, R['D10']), (1130, R['D10'])); text(1138, R['D10'] + 5, 'gate', 12, 'start')
 res(970, R['D10'], 'R11 100'); dot(1060, R['D10'], BLUE)
 wire(BLUE, (1060, R['D10']), (1060, 570)); res(1060, 592, 'R12 10k', True); wire(BLACK, (1060, 614), (1060, 625)); gnd(1060, 625)
+
+# Glow and sound (optional)
+add(f'<rect x="8" y="1040" width="1040" height="242" rx="10" fill="none" stroke="#888" stroke-width="2" stroke-dasharray="8 6"/>')
+text(28, 1266, 'Optional: glow and sound', 16, 'start', weight='bold')
+wire(GREEN, (40, 905), (22, 905), (22, 1105), (40, 1105)); text(47, 899, 'DOUT', 11, 'start')
+for x, n in ((40, 'Stick 1'), (250, 'Stick 2')):
+    box(x, 1080, 150, 90, n, '8 x WS2812B', fill='#fdf0f0', size=15)
+    text(x + 7, 1099, 'DIN', 11, 'start'); text(x + 7, 1144, '5V' if x > 40 else '', 11, 'start')
+    wire(BLACK, (x + 75, 1170), (x + 75, 1175)); gnd(x + 75, 1175)
+text(183, 1099, 'DOUT', 11, 'end'); text(183, 1144, '5V', 11, 'end')
+wire(GREEN, (190, 1105), (250, 1105))
+wire(RED, (190, 1150), (250, 1150)); dot(220, 1150, RED); wire(RED, (220, 1150), (220, 1225), (520, 1225))
+dot(520, 1010, RED); wire(RED, (520, 1010), (520, 1225)); dot(520, 1160, RED); wire(RED, (520, 1160), (615, 1160))
+box(620, 1080, 170, 140, fill='#eaf6f6'); text(705, 1136, 'U3', 16, weight='bold'); text(705, 1156, 'MAX98357A', 14, weight='bold'); text(705, 1174, 'amplifier', 12, color='#555')
+PINK = '#d6336c'
+wire(PINK, (X - 5, L['D1']), (531, L['D1']), (531, 1110), (615, 1110))
+wire(BLUE, (X + XW + 5, R['D8']), (832, R['D8']), (832, 1105), (795, 1105))
+wire(ORANGE, (X + XW + 5, R['D9']), (851, R['D9']), (851, 1130), (795, 1130))
+pin(620, 1110, 'DIN', 'in-right'); pin(620, 1160, 'VIN', 'in-right')
+for y, n in ((1105, 'BCLK'), (1130, 'LRC'), (1180, '+'), (1204, '−')): pin(790, y, n, 'in-left')
+wire(BLACK, (705, 1220), (705, 1228)); gnd(705, 1228)
+box(900, 1160, 120, 64, 'Speaker', '8 Ω, 1 W', fill='#eaf6f6', size=15)
+wire(PURPLE, (795, 1180), (900, 1180)); wire(PURPLE, (795, 1204), (900, 1204))
 
 # Notes
 box(930, 700, 530, 330, fill='#fbfbf4')
@@ -157,9 +182,10 @@ for i, s in enumerate([
         '3. C1 is polarised: the stripe marks its − side.',
         '4. LED power comes from VBAT, never from 3V3 or 5V.',
         '5. S1 must be on to charge the battery over USB.',
-        '6. No connection: D0, D1, D8, D9, 5V.',
+        '6. No connection: D0 and 5V.',
         '7. R13 keeps the knob within the range the chip can measure.',
-        '8. Crossing lines join only where there is a dot.']):
+        '8. Neither speaker wire may touch ground.',
+        '9. Crossing lines join only where there is a dot.']):
     text(950, 762 + i * 28, s, 14.5, 'start')
 
 here = os.path.dirname(os.path.abspath(__file__))

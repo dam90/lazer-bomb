@@ -2,9 +2,9 @@
 
 A throwable grenade for a cheap four-team infrared laser tag set. Set the delay, hold the button and throw. It sprays plasma in every direction for 10 seconds and hits everyone in view, including whoever threw it.
 
-The project covers the reverse-engineered IR protocol, a Flipper Zero remote, ESP32 firmware, the circuit and a 3D-printable case.
+The project covers the reverse-engineered IR protocol, a Flipper Zero remote, ESP32 firmware, the circuit, light and sound effects, and a 3D-printable electronics module that fits different bodies.
 
-| ![Case](model/preview_case.png) | ![Electronics](model/preview_electronics.png) | ![Battery side](model/preview_back.png) |
+| ![Orb body](model/modular/preview_body_c.png) | ![Inside the orb](model/modular/preview_inside_c.png) | ![Electronics module](model/modular/preview_module_front.png) |
 |---|---|---|
 
 ## Status
@@ -18,7 +18,8 @@ The project covers the reverse-engineered IR protocol, a Flipper Zero remote, ES
 | Hitting all four teams at once | Firmware tested; **not yet confirmed on targets** |
 | Firmware for the XIAO ESP32C3 | Builds; **never run on a board** |
 | Circuit | Designed; **not built** |
-| Case | Modelled with the electronics inside, no overlaps; **not printed** |
+| Light and sound effects | Run on a DevKit without lights or a speaker connected; **not seen or heard on real parts** |
+| Case | Modular design with three bodies, modelled with the electronics inside, no overlaps; **not printed** |
 | Impact trigger | Not started. The sensor is in the wiring, but the firmware ignores it |
 
 ## Contents
@@ -30,7 +31,8 @@ The project covers the reverse-engineered IR protocol, a Flipper Zero remote, ES
 | `flipper/captures/` | Original recordings from the real gun, and one of the ESP32 |
 | `flipper/archive/` | Earlier test files, kept for history |
 | `hardware/` | Bill of materials, wiring diagram and the script that draws it |
-| `model/` | Parametric Fusion model, STEP and STL files |
+| `model/` | Original one-piece case, kept for reference |
+| `model/modular/` | **Current design:** one electronics module with swappable bodies |
 | `model/parts/` | CAD files of the bought parts, with sources and licences |
 
 ## Circuit
@@ -42,29 +44,31 @@ The project covers the reverse-engineered IR protocol, a Flipper Zero remote, ES
 | From | To |
 |---|---|
 | Battery + | S1, then VBAT |
-| VBAT | C1 +, XIAO BAT+ pad, both WS2812B 5V/VCC pins, R1-R10 |
-| R1-R10 (22 Ω), one each | IR1-IR10 anode (+, long leg) |
-| IR1-IR10 cathode (−, flat side) | Q1 drain |
+| VBAT | C1 +, XIAO BAT+ pad, all WS2812B 5V/VCC pins, amplifier VIN, LED plug + |
+| LED plug + | one 22 Ω resistor per IR LED, then its anode (+, long leg) |
+| All IR LED cathodes (−, flat side) | LED plug −, then Q1 drain |
 | XIAO D10 | R11 (100 Ω), then Q1 gate |
 | Q1 gate | R12 (10 kΩ), then GND |
 | XIAO 3V3 | R13 (4.7 kΩ), then RV1 outer pin; MPU-6050 VCC |
 | RV1 wiper (middle) | XIAO D2 |
 | SW1 | XIAO D3 and GND |
-| XIAO D6 | R14 (330 Ω), then RGB2 DIN; RGB2 DOUT to RGB1 DIN |
+| XIAO D6 | R14 (330 Ω), then RGB2 DIN; RGB2 DOUT to RGB1 DIN; RGB1 DOUT to stick 1, then stick 2 |
+| XIAO D8, D9, D1 | Amplifier BCLK, LRC, DIN |
+| Amplifier + and − | Speaker. Neither may touch GND |
 | MPU-6050 SDA, SCL, INT | XIAO D4, D5, D7 |
-| GND | Battery −, XIAO GND, XIAO BAT−, Q1 source, C1 −, SW1, RV1 other outer pin, WS2812B GND, MPU-6050 GND |
+| GND | Battery −, XIAO GND, XIAO BAT−, Q1 source, C1 −, SW1, RV1 other outer pin, WS2812B GND, amplifier GND, MPU-6050 GND |
 
-Leave D0, D1, D8, D9 and 5V unconnected.
+Leave D0 and 5V unconnected. The sticks, amplifier and motion sensor are optional, and the firmware runs without them.
 
 ### Parts
 
 See the [bill of materials](hardware/BOM.md) for every part, with sources, prices and notes ([spreadsheet version](hardware/BOM.csv)). To buy it all in one place, use the [Amazon list](hardware/AMAZON.md).
 
-There are three main boards: the **XIAO**, a **driver board** you build on perfboard, and an optional **motion sensor**. Two tiny RGB boards sit under the lid.
+There are three main boards: the **XIAO**, a **driver board** you build on perfboard, and an optional **motion sensor**. Two tiny RGB boards sit under the control plate. Glow and sound add two RGB sticks, an amplifier and a speaker.
 
 ### Why it is built this way
 
-- **LED current:** (3.7 V − 1.35 V) / 22 Ω is about 107 mA per LED, or 130 mA on a full battery. All ten together peak at 1.1-1.3 A, but only in 38 kHz pulses. The average while spraying is about 50 mA.
+- **LED current:** (3.7 V − 1.35 V) / 22 Ω is about 107 mA per LED, or 130 mA on a full battery. Ten peak at 1.1-1.3 A and the orb's 22 at 2.4-2.9 A, but only in 38 kHz pulses. The average while spraying is about 50 mA for ten and 110 mA for 22. These are calculated, not measured.
 - **C1** supplies those pulses so the battery voltage does not dip and reset the chip.
 - **R12** keeps the LEDs off while the chip starts up.
 - **R13** limits the knob to 2.25 V, inside the range the chip measures well.
@@ -81,12 +85,12 @@ There are three main boards: the **XIAO**, a **driver board** you build on perfb
 
 | State | Light | What happens |
 |---|---|---|
-| Safe | Dim green | Hold the button for 1 s to arm |
-| Armed | Amber, flashing faster | Counts down. The delay is locked |
-| Spraying | White flashes | Plasma from all four teams for 10 s |
-| Cooldown | Dim blue | 3 s, then safe again |
+| Safe | Dim green, slow rainbow | Hold the button for 1 s to arm |
+| Armed | Amber turning red | Counts down. The delay is locked |
+| Spraying | White burst, then cyan and violet | Plasma from all four teams for 10 s |
+| Cooldown | Fading blue | 3 s, then safe again |
 
-Holding the button again cancels the countdown or stops the spray. The knob sets the delay from 1 to 10 seconds and is read when you arm. The DevKit has only a plain LED, which shows the amber and white states.
+Holding the button again cancels the countdown or stops the spray. The knob sets the delay from 1 to 10 seconds and is read when you arm. The DevKit has only a plain LED, which flashes while armed and spraying.
 
 ### Why it sends four teams' codes
 
@@ -133,6 +137,12 @@ GPIO 25 -> 300 Ω resistor -> IR LED (+), LED (−) -> GND. The BOOT button arms
 Copy `flipper/Lasertag_remote.ir` to the `infrared` folder on the Flipper's SD card, then open **Infrared > Saved Remotes**. Buttons are named `[TEAM] Weapon`.
 
 ## Case
+
+**Build the [modular design](model/modular/README.md).** Its guide covers printing, assembly, glow and sound, and making your own body.
+
+### Original one-piece case
+
+An earlier design, kept for reference. It has no room set aside for the light sticks, amplifier or speaker, and it uses 10 IR LEDs with their resistors on the driver board.
 
 | Part | Print | Notes |
 |---|---|---|

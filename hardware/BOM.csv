@@ -1,25 +1,28 @@
 Group,Ref,Qty,Part,Spec,Source,Part number,Unit price USD,Line price USD,Link,3D model,Notes
 Boards,U1,1,Seeed Studio XIAO ESP32C3,"Controller, USB-C, LiPo charging",DigiKey / Seeed,113991054,4.90,4.90,https://www.digikey.com/en/products/detail/seeed-technology-co-ltd/113991054/16652880,seeed-studio-xiao-esp32-c3.step,"Buy without headers. DigiKey showed $5.25, Seeed $4.90"
-Boards,PCB1,1,Perma-Proto Small Mint Tin perfboard,53 x 33 mm. Becomes the driver board,Adafruit,1214,7.95,7.95,https://www.adafruit.com/product/1214,perfboard.step,Pack of 3. Check stock. Any perfboard cut to this size works. Holes are joined in rows like a breadboard; plan the layout around that
+Boards,PCB1,1,Perma-Proto Small Mint Tin perfboard,"53 x 33 mm, cut to 36 x 33. Becomes the driver board",Adafruit,1214,7.95,7.95,https://www.adafruit.com/product/1214,perfboard.step,Pack of 3. Check stock. Cut to 36 mm long. Any perfboard works. Holes are joined in rows like a breadboard; plan the layout around that
 Boards,U2,1,6DoF motion sensor (optional),"I2C, 3.3 V, with interrupt pin",Generic,GY-521 (MPU-6050),,,,motion_sensor.step,"Not used by the firmware yet. Modelled as Adafruit 4502 ($19.95), which is larger"
 Boards,"RGB1, RGB2",2,NeoPixel breakout,"WS2812B type, 12.2 x 11.4 mm",Adafruit,5975,1.50,3.00,https://www.adafruit.com/product/5975,rgb_light.step,Out of stock when checked. Any WS2812B board this size or smaller works
-IR output,IR1-IR10,10,Vishay TSAL6400 IR LED,"940 nm, 5 mm, +/-25 deg, 100 mA",DigiKey,751-1205-ND,0.49,4.90,https://octopart.com/part/vishay/TSAL6400,ir_led.step,"Buy a few spares. Avoid 20 deg LEDs, which leave gaps"
+IR output,IR1-IR22,22,Vishay TSAL6400 IR LED,"940 nm, 5 mm, +/-25 deg, 100 mA",DigiKey,751-1205-ND,0.49,10.78,https://octopart.com/part/vishay/TSAL6400,ir_led.step,"22 for the orb, 10 for the other bodies. Buy a few spares. Avoid 20 deg LEDs, which leave gaps"
 IR output,Q1,1,IRLB8721 N-channel MOSFET,"Logic level, TO-220",Adafruit,355,2.25,2.25,https://www.adafruit.com/product/355,mosfet_to220.step,Out of stock when checked; widely sold. Not IRFZ44N or IRF520
-IR output,R1-R10,10,Resistor 22 ohm,1/4 W,Any,,,,,resistor.step,One per IR LED
+IR output,one per LED,22,Resistor 22 ohm,1/4 W,Any,,,,,resistor.step,Soldered to each LED long leg
 IR output,R11,1,Resistor 100 ohm,1/4 W,Any,,,,,resistor.step,MOSFET gate
 IR output,R12,1,Resistor 10k,1/4 W,Any,,,,,resistor.step,Holds the LEDs off at power-up
 IR output,C1,1,Capacitor 1000 uF,"Electrolytic, 10 V or more, up to 10 mm diameter",Any,,,,,capacitor.step,Up to about 16 mm tall. The model shows 10 mm
+Glow and sound,"Stick 1, 2",2,8-light NeoPixel stick,"WS2812B type, 51 x 10 mm",Adafruit,1426,5.95,11.90,https://www.adafruit.com/product/1426,rgb_stick.step,Lights up translucent bodies
+Glow and sound,U3,1,MAX98357A amplifier,"I2S, 3 W",Adafruit,3006,5.95,5.95,https://www.adafruit.com/product/3006,amplifier.step,Leave the header off
+Glow and sound,LS1,1,Mini oval speaker,"8 ohm, 1 W, 20 x 30 mm",Adafruit,3923,1.95,1.95,https://www.adafruit.com/product/3923,speaker.step,
 Controls,SW1,1,16 mm momentary push button,"Normally open, panel mount",Adafruit,1445,0.95,0.95,https://www.adafruit.com/product/1445,arm_button.step,Arm / cancel
 Controls,RV1,1,10k potentiometer,Panel mount,Adafruit,562,0.95,0.95,https://www.adafruit.com/product/562,potentiometer.step,Delay knob. Its shaft turns by hand without a knob
 Controls,R13,1,Resistor 4.7k,1/4 W,Any,,,,,resistor.step,Keeps the knob in measuring range
 Controls,R14,1,Resistor 330 ohm,1/4 W,Any,,,,,resistor.step,RGB data line
 Power,BT1,1,LiPo battery 3.7 V 500 mAh,"29 x 36 x 4.75 mm, JST-PH plug",Adafruit,1578,7.95,7.95,https://www.adafruit.com/product/1578,battery.step,Confirm the listing includes a protection circuit
 Power,S1,1,"Mini toggle switch, SPDT","Panel mount, use the middle and one outer pin",Adafruit,3221,0.95,0.95,https://www.adafruit.com/product/3221,power_switch.step,Rating not confirmed: check it handles 2 A DC
-Hardware,,3,M3 x 8 screw,Pan head,Any,,,,,,Lid. They cut into 2.6 mm holes
-Hardware,,3,Zip tie,"2.5 mm wide, 150 mm or longer",Any,,,,,,Battery and driver board to the sled
+Hardware,,3,M3 x 10 screw,Pan head,Any,,,,,,Module to body. They cut into 2.6 mm holes. M3 x 8 also fits
+Hardware,,2,Zip tie,"2.5 mm wide, 150 mm or longer",Any,,,,,,Battery and driver board to the spine
 Hardware,,1,JST-PH 2-pin socket with leads,Matches the battery plug,Any,,,,,,Check polarity with a meter
-Hardware,,1,"Silicone wire, thin","26-28 AWG, several colours",Any,,,,,,About 2 m
+Hardware,,1,Locking 2-pin plug and socket,"JST SM or similar, 2 A or more",Any,,,,,,"For the LEDs, one plug half per body. Must not fit the battery plug"
+Hardware,,1,"Silicone wire, thin","26-28 AWG, several colours",Any,,,,,,About 3 m for signals. Use 22 AWG for battery and LED power
 Hardware,,1,"Heat-shrink, foam tape, hot glue or epoxy",,Any,,,,,,"Insulation, XIAO mounting, LEDs"
-Printed,,1,Body,"76 x 76 x 112 mm, 121 cm3",3D print,body.stl,,,,,PETG or TPU
-Printed,,1,Lid,"58.5 x 58.5 x 11 mm, 11 cm3",3D print,lid.stl,,,,,"Light colour, for the status lights"
-Printed,,1,Sled,"53 x 7 x 81 mm, 9 cm3",3D print,sled.stl,,,,,
+Printed,,1,Core,"59 x 59 x 71 mm, 14 cm3",3D print,core.stl,,,,,"Light colour, for the status lights"
+Printed,,1,"Body, any one","Orb 108 x 108 mm, classic 76 x 108 mm, barrel 84 x 108 mm",3D print,body_*.stl,,,,,Translucent PETG to glow
