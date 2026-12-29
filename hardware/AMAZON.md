@@ -3,13 +3,7 @@
 Parts for one grenade, matched to the [bill of materials](BOM.md). Found by web search on 28 December 2026.
 Listings change, so check the title, size and stock on each page before you buy.
 
-## Add it all to your cart
-
-- **[Everything: 17 items](https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0B94JZ2YF&Quantity.1=1&ASIN.2=B08F53BGS7&Quantity.2=1&ASIN.3=B07LG5BCDY&Quantity.3=1&ASIN.4=B0FNRD8B3X&Quantity.4=1&ASIN.5=B0C1VBXCQM&Quantity.5=1&ASIN.6=B07T45HS5L&Quantity.6=1&ASIN.7=B0HDC53SBD&Quantity.7=1&ASIN.8=B07S84SBV3&Quantity.8=1&ASIN.9=B0D4MDNZ9D&Quantity.9=1&ASIN.10=B0F21Z6FXR&Quantity.10=1&ASIN.11=B0H93NT9MH&Quantity.11=1&ASIN.12=B07WWLC33K&Quantity.12=1&ASIN.13=B07G2HFCS1&Quantity.13=1&ASIN.14=B07YS4RVLH&Quantity.14=1&ASIN.15=B078NST6HL&Quantity.15=1&ASIN.16=B0DJP9S3XF&Quantity.16=1&ASIN.17=B0DNDT4XPK&Quantity.17=1)**
-- [Main parts only: 13 items](https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=B0B94JZ2YF&Quantity.1=1&ASIN.2=B08F53BGS7&Quantity.2=1&ASIN.3=B07LG5BCDY&Quantity.3=1&ASIN.4=B0FNRD8B3X&Quantity.4=1&ASIN.5=B0C1VBXCQM&Quantity.5=1&ASIN.6=B07T45HS5L&Quantity.6=1&ASIN.7=B0HDC53SBD&Quantity.7=1&ASIN.8=B07S84SBV3&Quantity.8=1&ASIN.9=B0D4MDNZ9D&Quantity.9=1&ASIN.10=B0F21Z6FXR&Quantity.10=1&ASIN.11=B0H93NT9MH&Quantity.11=1&ASIN.12=B07WWLC33K&Quantity.12=1&ASIN.13=B07G2HFCS1&Quantity.13=1)
-
-One of each pack. Sign in to Amazon if asked, then confirm. Nothing is bought until you check out.
-Amazon does not document this kind of link, so compare your cart with the tables below and add anything missing by hand.
+Add one of each pack to your cart from its product page. Amazon's multi-item cart links were tried and do not work.
 
 ## Main parts
 
