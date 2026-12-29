@@ -67,6 +67,8 @@ For the [modular design](../model/modular/README.md) with the orb body:
 |  | 2 | Zip tie | 2.5 mm wide, 150 mm or longer | Any |  |  | Battery and driver board to the spine |
 |  | 1 | JST-PH 2-pin socket with leads | Matches the battery plug | Any |  |  | Check polarity with a meter |
 |  | 1 | Locking 2-pin plug and socket | JST SM or similar, 2 A or more | Any |  |  | For the LEDs, one plug half per body. Must not fit the battery plug |
+|  | 4 | M3 x 25 screw | Pan head | Any |  |  | Split orb only: joins the halves |
+|  | 1 | Bare tinned copper wire | 0.8 mm (20 AWG), about 1 m | Any |  |  | Split orb only: the four solder rings |
 |  | 1 | Silicone wire, thin | 26-28 AWG, several colours | Any |  |  | About 3 m for signals. Use 22 AWG for battery and LED power |
 |  | 1 | Heat-shrink, foam tape, hot glue or epoxy |  | Any |  |  | Insulation, XIAO mounting, LEDs |
 
@@ -75,7 +77,7 @@ For the [modular design](../model/modular/README.md) with the orb body:
 | Ref | Qty | Part | Spec | Source | Each | Total | Notes |
 |---|---|---|---|---|---|---|---|
 |  | 1 | Core | 59 x 59 x 71 mm, 14 cm3 | 3D print core.stl |  |  | Light colour, for the status lights |
-|  | 1 | Body, any one | Orb 108 x 108 mm, classic 76 x 108 mm, barrel 84 x 108 mm | 3D print body_*.stl |  |  | Translucent PETG to glow |
+|  | 1 | Body, any one | Split orb or orb 108 x 108 mm, classic 76 x 108 mm, barrel 84 x 108 mm | 3D print body_*.stl |  |  | Split orb recommended: two halves. Translucent PETG to glow |
 
 ## Cost
 
